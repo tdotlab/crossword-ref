@@ -1,0 +1,8 @@
+# Project seed-fill vocabulary (five-letter A–Z entries)
+ARMOR
+EARTH
+LEAST
+STONE
+THREE
+
+# This compact word-square fill is included with the project.

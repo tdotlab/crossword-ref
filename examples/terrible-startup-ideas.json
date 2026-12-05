@@ -1,0 +1,77 @@
+{
+  "title": "Terrible Startup Ideas",
+  "theme": "Five pitches that belong in the notebook, not the app store",
+  "difficulty": "easy",
+  "size": 5,
+  "grid": [
+    ".....",
+    ".....",
+    ".....",
+    ".....",
+    "....."
+  ],
+  "across": [
+    {
+      "row": 1,
+      "col": 1,
+      "answer": "LEAST",
+      "clue": "Smallest amount of support in the founder's free tier."
+    },
+    {
+      "row": 2,
+      "col": 1,
+      "answer": "EARTH",
+      "clue": "Planet the pitch deck says this reusable-bottle app will save."
+    },
+    {
+      "row": 3,
+      "col": 1,
+      "answer": "ARMOR",
+      "clue": "What a founder puts on before opening one-star reviews."
+    },
+    {
+      "row": 4,
+      "col": 1,
+      "answer": "STONE",
+      "clue": "A hard piece of rock."
+    },
+    {
+      "row": 5,
+      "col": 1,
+      "answer": "THREE",
+      "clue": "Count of founders: two co-founders and one self-described visionary."
+    }
+  ],
+  "down": [
+    {
+      "row": 1,
+      "col": 1,
+      "answer": "LEAST",
+      "clue": "Smallest in amount or degree."
+    },
+    {
+      "row": 1,
+      "col": 2,
+      "answer": "EARTH",
+      "clue": "Third planet from the Sun."
+    },
+    {
+      "row": 1,
+      "col": 3,
+      "answer": "ARMOR",
+      "clue": "Protective covering for the body."
+    },
+    {
+      "row": 1,
+      "col": 4,
+      "answer": "STONE",
+      "clue": "A single piece of rock."
+    },
+    {
+      "row": 1,
+      "col": 5,
+      "answer": "THREE",
+      "clue": "The number after two."
+    }
+  ]
+}
