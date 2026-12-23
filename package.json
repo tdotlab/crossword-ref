@@ -1,6 +1,6 @@
 {
   "name": "crossword-ref",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "private": true,
   "description": "Validate mini crossword drafts and export offline playable HTML",
   "type": "module",
@@ -9,7 +9,7 @@
   },
   "scripts": {
     "test": "node --test",
-    "demo": "bash scripts/demo.sh",
+    "demo": "node scripts/demo.mjs",
     "smoke:browser": "node tests/browser-smoke.mjs"
   },
   "engines": {

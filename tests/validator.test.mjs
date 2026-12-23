@@ -157,3 +157,57 @@ test('HTML has no remote asset references or fetch hooks', async () => {
   assert.doesNotMatch(html, /\bfetch\s*\(/i);
   assert.doesNotMatch(html, /XMLHttpRequest/i);
 });
+
+test('CLI started through a link, as npm link does, still checks the puzzle', { skip: process.platform === 'win32' }, async () => {
+  const link = path.join(tempRoot, 'crossword-ref');
+  await fs.symlink(cliPath, link);
+  const run = (file) => spawnSync(process.execPath, [link, 'validate', file], { cwd: projectRoot, encoding: 'utf8' });
+
+  assert.match(run(validPath).stdout, /Valid puzzle/);
+  const invalid = run(path.join(fixtureDir, 'crossing-disagreement.json'));
+  assert.equal(invalid.status, 1);
+  assert.match(invalid.stderr, /E_CROSSING/);
+});
+
+test('export refuses to replace the puzzle file it reads', async () => {
+  const file = path.join(tempRoot, 'draft.json');
+  await fs.copyFile(validPath, file);
+  const before = await fs.readFile(file, 'utf8');
+  for (const out of [file, path.join(tempRoot, '.', 'x', '..', 'draft.json')]) {
+    const result = runCli(['export', file, '--out', out, '--json']);
+    assert.equal(result.status, 2);
+    assert.equal(JSON.parse(result.stdout).errors[0].code, 'E_USAGE');
+  }
+  assert.equal(await fs.readFile(file, 'utf8'), before);
+});
+
+test('a second puzzle file or an unknown option is refused, not skipped', () => {
+  for (const args of [
+    ['validate', validPath, path.join(fixtureDir, 'missing-clue.json')],
+    ['validate', validPath, '--jsno'],
+    ['export', validPath, 'extra.json', '--out', path.join(tempRoot, 'no.html')]
+  ]) {
+    const result = runCli(args);
+    assert.equal(result.status, 2, args.join(' '));
+    assert.match(result.stderr, /Unexpected argument/);
+  }
+});
+
+test('a file that starts with a byte order mark is read', async () => {
+  const file = path.join(tempRoot, 'bom.json');
+  await fs.writeFile(file, '\uFEFF' + await fs.readFile(validPath, 'utf8'));
+  assert.equal(runCli(['validate', file]).status, 0);
+});
+
+test('an entry with its own clue number is refused, as FORMAT.md says', async () => {
+  const puzzle = await readJson(validPath);
+  puzzle.across[1].number = 2;
+  const { errors } = validatePuzzle(puzzle);
+  assert.deepEqual(errors.map((item) => item.code), ['E_ENTRY_NUMBER']);
+  assert.match(errors[0].location, /across 6/);
+});
+
+test('the bundled HTML is what the exporter makes today', async () => {
+  const bundled = await fs.readFile(path.join(projectRoot, 'artifacts', 'terrible-startup-ideas.html'), 'utf8');
+  assert.equal(bundled.replace(/\r\n/g, '\n'), await renderHTML(await readJson(validPath)));
+});

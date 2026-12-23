@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import { realpathSync } from 'node:fs';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -44,9 +45,14 @@ function htmlSafeJson(value) {
   });
 }
 
+async function readSource(name) {
+  // Git may check files out with Windows line endings; the export must not depend on that.
+  return (await fs.readFile(path.join(here, '..', 'src', name), 'utf8')).replace(/\r\n/g, '\n');
+}
+
 export async function renderHTML(puzzle) {
-  const css = await fs.readFile(path.join(here, '..', 'src', 'player.css'), 'utf8');
-  const player = await fs.readFile(path.join(here, '..', 'src', 'player.js'), 'utf8');
+  const css = await readSource('player.css');
+  const player = await readSource('player.js');
   const html = [
     '<!doctype html>',
     '<html lang="en">',
@@ -113,12 +119,21 @@ async function readPuzzle(inputPath) {
   }
 
   try {
-    return { puzzle: JSON.parse(raw), errors: [] };
+    // Windows editors and PowerShell often start a file with a byte order mark.
+    return { puzzle: JSON.parse(raw.replace(/^\uFEFF/, '')), errors: [] };
   } catch (error) {
     return {
       puzzle: null,
       errors: [cliError('E_INPUT_JSON', 'Input is not valid JSON: ' + error.message, inputPath)]
     };
+  }
+}
+
+async function isSameFile(first, second) {
+  try {
+    return await fs.realpath(first) === await fs.realpath(second);
+  } catch {
+    return false; // The output does not exist yet.
   }
 }
 
@@ -158,13 +173,23 @@ export async function main(argv = process.argv.slice(2)) {
   }
 
   let outputPath;
+  const rest = args.slice(2);
   if (command === 'export') {
-    const outputIndex = args.indexOf('--out');
-    outputPath = outputIndex >= 0 ? args[outputIndex + 1] : undefined;
+    const outputIndex = rest.indexOf('--out');
+    if (outputIndex >= 0) [, outputPath] = rest.splice(outputIndex, 2);
     if (!outputPath || outputPath.startsWith('--')) {
       emitErrors([cliError('E_USAGE', 'Export requires --out <puzzle.html>.\n' + usage())], jsonMode);
       return 2;
     }
+  }
+  if (rest.length > 0) {
+    // A second file would otherwise look checked although it was never opened.
+    emitErrors([cliError('E_USAGE', 'Unexpected argument: ' + rest[0] + '. Give one puzzle file at a time.\n' + usage())], jsonMode);
+    return 2;
+  }
+  if (outputPath && await isSameFile(inputPath, outputPath)) {
+    emitErrors([cliError('E_USAGE', '--out is the puzzle file itself; exporting would replace it.', outputPath)], jsonMode);
+    return 2;
   }
 
   const loaded = await readPuzzle(inputPath);
@@ -203,7 +228,16 @@ export async function main(argv = process.argv.slice(2)) {
   }
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href) {
+function isRunDirectly() {
+  // `npm link` starts this file through a symlink, while import.meta.url names the real file.
+  try {
+    return import.meta.url === pathToFileURL(realpathSync(process.argv[1])).href;
+  } catch {
+    return false;
+  }
+}
+
+if (isRunDirectly()) {
   main().then((code) => {
     process.exitCode = code;
   }).catch((error) => {

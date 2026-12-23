@@ -42,6 +42,7 @@ The Across and Down arrays remain independent even though they describe one fill
 - E_GRID_DIMENSIONS / E_GRID_CHARACTERS: grid size or mask characters are malformed.
 - E_LAYOUT_UNSUPPORTED: the grid is not the supported fully open pattern.
 - E_ENTRY_MISSING / E_ENTRY_EXTRA: a required start is absent or an entry has no slot.
+- E_ENTRY_NUMBER: an entry carries its own clue number.
 - E_ANSWER_LENGTH / E_ANSWER_CHARACTERS: answer length or alphabet is wrong.
 - E_CLUE_BLANK: clue text is missing or whitespace.
 - E_DUPLICATE_ANSWER: an answer repeats in the same direction.

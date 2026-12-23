@@ -26,7 +26,7 @@ To put the CLI on PATH from this checkout, run npm link. Otherwise call the Node
     crossword-ref validate <puzzle.json> [--json]
     crossword-ref export <puzzle.json> --out <puzzle.html> [--json]
 
-The JSON mode prints a stable object with valid and errors fields. Each diagnostic has a code, message, and actionable location; crossing errors also identify the cell and both entries. Invalid input returns a nonzero exit code. Export validates before creating directories or writing the destination.
+The JSON mode prints a stable object with valid and errors fields. Each diagnostic has a code, message, and actionable location; crossing errors also identify the cell and both entries. Invalid input returns a nonzero exit code. Export validates before creating directories or writing the destination, and refuses to write over the puzzle file itself. Each run takes one puzzle; extra arguments are an error.
 
 The HTML export is one file: grid, clue text, styles, and player code are embedded. It has no remote assets, network requests, server, telemetry, or runtime dependency. The answer data is present in the file so the check button can work, but the normal view starts blank and never displays the solution.
 
@@ -41,7 +41,7 @@ For a real browser playthrough on a headless Linux machine, install the optional
     npm run demo
     npm run smoke:browser
 
-The browser smoke types a wrong letter and checks the red feedback, enters the full solution, checks the solved message, checks a 390px viewport, and watches for HTTP(S) requests. Playwright is only used by this optional smoke script; the CLI and exported HTML do not depend on it.
+The browser smoke types a wrong letter and checks the red feedback, types over letters that are already there, sends text the way phone keyboards do, enters the full solution, checks the solved message, checks a 390px viewport, and watches for HTTP(S) requests. Playwright is only used by this optional smoke script; the CLI and exported HTML do not depend on it.
 
 ## Project map
 
