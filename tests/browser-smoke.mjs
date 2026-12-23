@@ -71,6 +71,33 @@ try {
   assert.equal(await page.locator('[data-cell="1,1"]').getAttribute('aria-invalid'), 'true');
   assert.match(await page.locator('#status').textContent(), /1 letter does not match/);
 
+  const row = (number) => page.locator('[data-cell^="' + number + ',"]').evaluateAll((cells) => cells.map((cell) => cell.value || '.').join(''));
+  await page.locator('.clue-button').first().click();
+  await page.keyboard.type('LLAST');
+  assert.equal(await row(1), 'LLAST');
+  assert.doesNotMatch(await page.locator('#status').textContent(), /does not match/, 'an edit should clear the old verdict');
+  await page.locator('.clue-button').first().click();
+  await page.keyboard.type('LEAST');
+  assert.equal(await row(1), 'LEAST', 'typing should replace letters that are already there');
+  await page.locator('[data-cell="1,5"]').click();
+  await page.keyboard.press('7');
+  await page.keyboard.press('Backspace');
+  await page.keyboard.press('Backspace');
+  assert.equal(await row(1), 'LEA..');
+  // Phone keyboards change the text without a usable key press.
+  const phoneInput = (cell, value) => page.locator('[data-cell="' + cell + '"]').evaluate((input, text) => {
+    input.focus();
+    input.value = text;
+    input.dispatchEvent(new InputEvent('input', { bubbles: true }));
+  }, value);
+  for (const [typed, expected] of [['LX', 'X'], ['ZX', 'Z'], ['ZZ', 'Z'], ['Z5', 'Z'], ['', '.']]) {
+    await phoneInput('1,1', typed);
+    assert.equal(await row(1), expected + 'EA..', 'phone text ' + JSON.stringify(typed));
+  }
+  const zoomBlocked = await page.locator('[data-cell="1,1"]').evaluate((input) =>
+    !input.dispatchEvent(new KeyboardEvent('keydown', { key: '-', ctrlKey: true, bubbles: true, cancelable: true })));
+  assert.equal(zoomBlocked, false, 'browser shortcuts should keep working');
+
   await page.reload();
   for (const entry of puzzle.across) {
     for (let offset = 0; offset < entry.answer.length; offset += 1) {
@@ -96,7 +123,7 @@ try {
   assert.equal(await page.locator('img, svg').count(), 0, 'theme and clue markup must remain text');
   assert.deepEqual(networkRequests, []);
 
-  process.stdout.write('Browser smoke passed: wrong-letter feedback, solved state, plain-text rendering, no HTTP(S) requests, 390px viewport.\n');
+  process.stdout.write('Browser smoke passed: wrong-letter feedback, typing over letters, phone input, solved state, plain-text rendering, no HTTP(S) requests, 390px viewport.\n');
 } finally {
   await browser.close();
   if (injectedDir) await fs.rm(injectedDir, { recursive: true, force: true });

@@ -120,6 +120,9 @@ function validateDirection(direction, entries, slots, errors) {
     }
 
     const location = entryLocation(direction, slot);
+    if (entry.number !== undefined) {
+      errors.push(diagnostic('E_ENTRY_NUMBER', 'Remove number from this ' + direction + ' entry; clue numbers come from the layout.', location));
+    }
     if (typeof entry.answer !== 'string' || entry.answer.length === 0) {
       errors.push(diagnostic('E_ANSWER_MISSING', direction + ' answer must be a non-empty string.', location));
     } else {

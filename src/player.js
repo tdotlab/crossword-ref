@@ -8,6 +8,7 @@
   const activeClueElement = document.getElementById('active-clue');
   const directionButton = document.getElementById('direction-toggle');
   const inputByCell = new Map();
+  const letterByInput = new Map();
   const entryByStart = {
     across: new Map(puzzle.across.map((entry) => [entry.row + ',' + entry.col, entry])),
     down: new Map(puzzle.down.map((entry) => [entry.row + ',' + entry.col, entry]))
@@ -181,7 +182,6 @@
       input.autocapitalize = 'characters';
       input.spellcheck = false;
       input.inputMode = 'text';
-      input.maxLength = 1;
       input.dataset.cell = key(row, col);
       input.setAttribute('aria-label', 'Row ' + row + ', column ' + col);
       input.addEventListener('focus', () => {
@@ -191,15 +191,16 @@
         updateHighlights();
       });
       input.addEventListener('input', () => {
-        const normalized = input.value.toUpperCase().replace(/[^A-Z]/g, '').slice(-1);
-        input.value = normalized;
-        input.classList.remove('wrong', 'correct');
-        input.removeAttribute('aria-invalid');
-        if (!normalized) {
-          updateStatusForProgress();
+        const previous = letterByInput.get(input) || '';
+        const letters = input.value.toUpperCase().replace(/[^A-Z]/g, '');
+        if (input.value.length > 1 && letters === previous) {
+          input.value = previous;
           return;
         }
-        updateStatusForProgress();
+        // The cell already holding a letter now holds two; keep the one just typed.
+        const typed = (letters.length > 1 ? letters.replace(previous, '') : letters).slice(0, 1);
+        setLetter(input, typed);
+        if (!typed) return;
         if (activeSlot) {
           const nextRow = row + (activeSlot.direction === 'down' ? 1 : 0);
           const nextCol = col + (activeSlot.direction === 'across' ? 1 : 0);
@@ -229,6 +230,14 @@
     return inputByCell.size === solution.size;
   }
 
+  function setLetter(input, letter) {
+    input.value = letter;
+    letterByInput.set(input, letter);
+    input.classList.remove('wrong', 'correct');
+    input.removeAttribute('aria-invalid');
+    updateStatusForProgress();
+  }
+
   function updateStatusForProgress() {
     if (isSolved()) {
       gridElement.dataset.complete = 'true';
@@ -236,6 +245,8 @@
     } else if (gridElement.dataset.complete) {
       delete gridElement.dataset.complete;
       setStatus('Keep going. The puzzle is not complete yet.', null);
+    } else if (statusElement.classList.contains('error')) {
+      setStatus('Changed since the last check.', null);
     }
   }
 
@@ -246,6 +257,8 @@
   }
 
   function handleKeyDown(event) {
+    // Leave browser shortcuts such as zoom and back alone.
+    if (event.ctrlKey || event.metaKey || event.altKey) return;
     const input = event.currentTarget;
     const row = Number(input.dataset.cell.split(',')[0]);
     const col = Number(input.dataset.cell.split(',')[1]);
@@ -270,20 +283,14 @@
     } else if (event.key === 'Backspace') {
       event.preventDefault();
       if (input.value) {
-        input.value = '';
-        input.classList.remove('wrong', 'correct');
-        input.removeAttribute('aria-invalid');
-        updateStatusForProgress();
+        setLetter(input, '');
       } else if (activeSlot) {
         const previousRow = row - (activeSlot.direction === 'down' ? 1 : 0);
         const previousCol = col - (activeSlot.direction === 'across' ? 1 : 0);
         const at = inputAt(previousRow, previousCol);
         if (at) {
           setSelectedCell(previousRow, previousCol, true);
-          at.value = '';
-          at.classList.remove('wrong', 'correct');
-          at.removeAttribute('aria-invalid');
-          updateStatusForProgress();
+          setLetter(at, '');
         }
       }
     } else if (event.key.length === 1 && !/^[a-zA-Z]$/.test(event.key)) {
